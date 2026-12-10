@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>NEXORA · Evidence Viewer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1119;--panel:#131e2a;--text:#f0f6ff;--muted:#aebed2;--accent:#8ff2d7;--line:#2d4056}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:clamp(20px,6vw,64px)}h1{font-size:clamp(2.1rem,6vw,4.5rem);line-height:1.05;margin:.25em 0}p{margin:.5rem 0 1rem;color:var(--muted)}.tag{color:var(--accent);letter-spacing:.16em;font-size:.78rem;font-weight:750}.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,24px);margin:1rem 0}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,input{max-width:100%;font:inherit}button{background:var(--accent);color:#081d19;border:0;padding:.65rem 1rem;border-radius:8px;font-weight:700;cursor:pointer}button.secondary{background:#263548;color:var(--text)}button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:3px}.group{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}.metric{border:1px solid var(--line);border-radius:10px;padding:.7rem;color:var(--muted)}.value{color:var(--accent);display:block;font-size:1.6rem;font-weight:800}li{margin:.25rem 0;overflow-wrap:anywhere}code,dd{overflow-wrap:anywhere}dt{font-weight:700}dd{margin:0 0 .75rem;color:var(--muted)}[hidden]{display:none!important}
+</style>
+<main>
+<header><div class="tag">NEXORA / LOCAL WORKBENCH</div><h1>Evidence Viewer</h1><p>Review a NEXORA JSON report without uploading it. This viewer does not install, run or analyze APK files directly.</p></header>
+<section class="box" aria-labelledby="choose">
+<h2 id="choose">Open a report</h2>
+<div class="actions"><label for="file">NEXORA JSON</label><input id="file" type="file" accept=".json,application/json"><button type="button" id="sample">Try sample</button><button class="secondary" type="button" id="clear">Clear</button></div>
+<p id="status" role="status" aria-live="polite">Select a local NEXORA JSON report, up to 2 MiB.</p>
+</section>
+<section class="box" aria-labelledby="out-heading" id="out" hidden>
+<h2 id="out-heading">Report</h2>
+<dl id="properties"></dl>
+<div class="group" id="counts"></div>
+<div id="changes"></div>
+</section>
+<section class="box"><h2>How to create the report</h2>
+<p>Run NEXORA locally, then open the resulting JSON file above.</p>
+<code>python3 nexora_workbench.py archive-content-diff old.apk new.apk &gt; report.json</code>
+</section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const types = new Set(["inventory","compare","archive-diff","archive-content-diff"]);
+let active = 0;
+function strings(xs) { return Array.isArray(xs) ? xs.slice(0,50).filter(x=>typeof x==="string") : []; }
+function safeText(value) { return typeof value==="string" ? value.slice(0,512) : ""; }
+function reportModel(x) {
+  if (!x || x.schema_version!==1 || !types.has(x.operation) ||
+      !x.evidence || typeof x.evidence!=="object" || Array.isArray(x.evidence))
+    throw new Error("Not a supported NEXORA JSON report.");
+  const e=x.evidence, fileMode=x.operation==="inventory", pairMode=x.operation==="compare";
+  const counts=[], groups=[], details=[["Operation", x.operation]];
+  if (safeText(x.method)) details.push(["Method",safeText(x.method)]);
+  if (fileMode) {
+    details.push(["Name",safeText(e.name)],["SHA-256",safeText(e.sha256)],["Format",safeText(e.format?.kind)]);
+  } else if (pairMode) {
+    details.push(["Same fingerprint",e.same_content===true?"Yes":e.same_content===false?"No":"Not reported"]);
+    groups.push(["Changed fields",e.changes ? Object.keys(e.changes).slice(0,50) : []]);
+  } else {
+    for(const [label,value] of [["Added",e.added],["Removed",e.removed],["Changed",e.content_changed??e.metadata_changed]]){
+      if(!Array.isArray(value)) throw new Error("The archive report is missing a change list.");
+      counts.push([label,value.length]);
+      groups.push([label,value.slice(0,50).map(v=>safeText(typeof v==="string"?v:v?.member)).filter(Boolean)]);
+    }
+    if(safeText(e.basis)) details.push(["Comparison basis",safeText(e.basis)]);
+  }
+  if(safeText(x.report_sha256)) details.push(["Recorded report fingerprint (not re-verified)",safeText(x.report_sha256)]);
+  groups.push(["Observations",strings(x.observations)],["Limitations",strings(x.limitations??e.limitations)]);
+  return {counts,groups,details};
+}
+function node(tag,text,klass) {
+  const el=document.createElement(tag);
+  if(text!==undefined) el.textContent=String(text);
+  if(klass) el.className=klass;
+  return el;
+}
+function draw(data,label) {
+  const m=reportModel(data);
+  $("properties").replaceChildren();
+  $("counts").replaceChildren();
+  $("changes").replaceChildren();
+  for(const [key,val] of m.details) $("properties").append(node("dt",key),node("dd",val||"Not reported"));
+  for(const [key,val] of m.counts){const card=node("div",undefined,"metric");card.append(node("span",val,"value"),node("span",key));$("counts").append(card);}
+  for(const [name,values] of m.groups){
+    if(!values.length) continue;
+    $("changes").append(node("h3",name));
+    const list=node("ul");
+    for(const value of values) list.append(node("li",safeText(value)));
+    $("changes").append(list);
+  }
+  $("out").hidden=false;
+  $("status").textContent=label+" · Lists show up to 50 entries each.";
+}
+const sample={schema_version:1,operation:"archive-content-diff",method:"Sample report, not an actual APK analysis",
+  observations:["Synthetic data demonstrates the layout."],
+  limitations:["This sample does not demonstrate permissions or signatures."],
+  evidence:{added:["assets/tutorial.json"],removed:[],content_changed:[{member:"assets/routes.json"}],
+    basis:"Example comparison using SHA-256 member fingerprints"}};
+$("sample").addEventListener("click",()=>{++active;$("file").value="";draw(sample,"Sample data");});
+$("clear").addEventListener("click",()=>{++active;$("file").value="";$("out").hidden=true;$("properties").replaceChildren();$("counts").replaceChildren();$("changes").replaceChildren();$("status").textContent="Report cleared.";});
+$("file").addEventListener("change",async()=>{
+  const ticket=++active, f=$("file").files[0];
+  if(!f) return;
+  $("out").hidden=true;
+  try {
+    if(f.size>2*1024*1024) throw new Error("This report exceeds the 2 MiB viewing limit.");
+    const raw=await f.text();
+    if(ticket!==active) return;
+    let parsed;
+    try { parsed=JSON.parse(raw); } catch { throw new Error("This file is not valid JSON."); }
+    draw(parsed,safeText(f.name));
+  } catch(error) {if(ticket===active) $("status").textContent=error.message;}
+});
+</script>
