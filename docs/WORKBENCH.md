@@ -1,0 +1,18 @@
+# NEXORA Workbench: architecture and tradeoffs
+
+This comparison covers representative source files and published contracts, not a whole-repository audit or comparative benchmark.
+
+- [REA CLI launcher](https://github.com/morluto/rea/blob/HEAD/scripts/rea.mjs) checks the Node runtime and routes requests to its CLI/MCP runtime. Its [result contracts](https://github.com/morluto/rea/blob/HEAD/docs/reference/mcp-contracts.md) preserve the original evidence behind summaries and comparison results. Native providers can increase depth but add setup and compatibility dependencies.
+- [Craft Anything's workspace](https://github.com/storytold/craft-anything/blob/HEAD/Cargo.toml) separates formats, analysis, evidence and the UI. Its [evidence module](https://github.com/storytold/craft-anything/blob/HEAD/crates/evidence/src/lib.rs) differentiates observed, derived and inferred findings. The desktop and agent workflow has more moving parts than a local file review needs.
+- NEXORA's first workbench prioritizes a small, original, dependency-free local CLI. It never installs, executes or extracts its input. A shared JSON envelope gives each operation a consistent destination for its evidence. This reduces setup for the supported checks; it does not claim comparable depth, performance or format coverage.
+
+## Try it
+
+```sh
+python3 nexora_workbench.py inventory example.bin
+python3 nexora_workbench.py compare old.bin new.bin
+python3 nexora_workbench.py archive-diff old.apk new.apk
+python3 -m unittest discover -s tests -v
+```
+
+The archive command supports ZIP container metadata, including APKs. It reports member names added/removed and differences in declared size or CRC32. It does not verify entry bodies, package permissions, signatures or runtime behavior. Matching metadata does not prove matching contents. Duplicate entries are rejected rather than silently overwritten; path-like entries are reported as text and are never extracted.
