@@ -1,0 +1,22 @@
+name: Offline viewer browser smoke
+on:
+  push:
+    branches: [main]
+    paths: ['viewer/**','qa/browser_smoke.py','.github/workflows/viewer.yml']
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install test-only Playwright and Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/viewer-venv"
+          "$RUNNER_TEMP/viewer-venv/bin/python" -m pip install playwright==1.58.0
+          "$RUNNER_TEMP/viewer-venv/bin/python" -m playwright install --with-deps chromium
+      - name: Test local HTML at mobile and desktop widths
+        run: '"$RUNNER_TEMP/viewer-venv/bin/python" qa/browser_smoke.py'
