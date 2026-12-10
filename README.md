@@ -26,3 +26,11 @@ Example for an empty local file named `empty.bin`:
 ```
 
 ELF and PE headers can reveal basic architecture metadata; Mach-O, ZIP, PDF and PNG are signature hints. Unknown files still get a fingerprint. This is not a verdict about a file’s safety, a disassembler, or a full format validator. The file limit is 64 MiB; PE headers beyond the first 4 KiB are not examined. Multiple files produce one JSON report; failures are listed per file and produce exit status 1.
+
+## Compare two versions
+
+```sh
+python3 compare_artifacts.py before.bin after.bin
+```
+
+The JSON reports whether content fingerprints match and shows old/new values for any changes to byte size, fingerprint, or identified format. It does not execute or extract either input. A report with differences is a successful comparison; an unreadable input is an error.
