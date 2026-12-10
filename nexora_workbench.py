@@ -98,6 +98,35 @@ def archive_content_diff(before, after):
                             "Not a signature, permission or runtime behavior check."]}
 
 
+METHODS = {
+    "inventory": "Read file bytes and classify the prefix",
+    "compare": "Compare size, format hints and full-file SHA-256",
+    "archive-diff": "Compare archive-declared member metadata",
+    "archive-content-diff": "Compare streamed archive member SHA-256",
+}
+
+
+def evidence_record(operation, evidence):
+    method = METHODS[operation]
+    if operation == "inventory":
+        observations = ["Byte count and SHA-256 are computed from the selected file."]
+        limitations = ["Format and architecture are header hints, not a file validation."]
+    elif operation == "compare":
+        observations = ["Comparison is based on file size, SHA-256 and format hints."]
+        limitations = ["Matching hashes do not establish program behavior or origin."]
+    elif operation == "archive-diff":
+        observations = ["ZIP member names, declared sizes and declared CRC32 values."]
+        limitations = evidence["limitations"]
+    else:
+        observations = ["SHA-256 was computed from streamed member bytes, not declared CRC32."]
+        limitations = evidence["limitations"]
+    report = {"schema_version": 1, "operation": operation, "method": method,
+              "observations": observations, "limitations": limitations, "evidence": evidence}
+    encoded = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    report["report_sha256"] = hashlib.sha256(encoded.encode("ascii")).hexdigest()
+    return report
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     cmds = parser.add_subparsers(dest="operation", required=True)
@@ -118,7 +147,7 @@ def main(argv=None):
         reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
         print(json.dumps({"schema_version": 1, "operation": args.operation, "error": reason}))
         return 1
-    print(json.dumps({"schema_version": 1, "operation": args.operation, "evidence": evidence}, indent=2))
+    print(json.dumps(evidence_record(args.operation, evidence), indent=2))
     return 0
 
 
