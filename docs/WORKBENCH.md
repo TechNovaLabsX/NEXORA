@@ -18,3 +18,17 @@ python3 -m unittest discover -s tests -v
 The archive command supports ZIP container metadata, including APKs. It reports member names added/removed and differences in declared size or CRC32. It does not verify entry bodies, package permissions, signatures or runtime behavior. Matching metadata does not prove matching contents. Duplicate entries are rejected rather than silently overwritten; path-like entries are reported as text and are never extracted.
 
 Use `python3 nexora_workbench.py archive-content-diff old.apk new.apk` to additionally compare SHA-256 fingerprints of actual uncompressed member bytes. This streams entries in memory without writing them to disk or running them. It supports up to 32 MiB of expanded contents per archive and fails on unreadable, encrypted or invalid input rather than guessing. Compression-only changes do not count as member-content changes. This is not APK signature or permission verification.
+
+## Offline report viewer
+
+Download `viewer/index.html` and open it in a browser as a local file. Use **Try sample** to see the layout. For a real comparison, save a report with the command below, then select its JSON file in the viewer:
+
+```sh
+python3 nexora_workbench.py archive-content-diff old.apk new.apk > report.json
+```
+
+There is no server or file upload. The viewer accepts a NEXORA JSON report (up to 2 MiB), not an APK. Each list shows the first 50 entries; the full report remains on your device. A report hash, if present, is displayed as recorded, not independently verified by the viewer. The sample is illustrative, not a real app analysis.
+
+## Scope for the framework
+
+The supported workflow is **Inspect → Compare → Review** for files you own or are allowed to examine. Release comparisons distinguish declared metadata from locally measured hashes. A source-free rebuild agent, binary execution, remote target probing, exploit development, and authentication or license bypass are outside this project's current scope. Success on the implemented offline checks does not imply feature parity with either reference project.
