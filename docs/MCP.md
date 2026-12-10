@@ -16,3 +16,16 @@ For other MCP clients, register a local stdio server with the virtual environmen
 Only provide your report to an MCP client if you are comfortable with that client's handling of the input text. Clients that send prompts to hosted models can transmit the original supplied text, even though NEXORA's bridge returns only a constrained summary. Use the local viewer if the report must remain on your device.
 
 Official references: [Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk) and [Claude Code MCP configuration](https://code.claude.com/docs/en/mcp).
+
+## Gemini CLI
+
+```sh
+gemini mcp add nexora /absolute/path/NEXORA/.venv/bin/python /absolute/path/NEXORA/nexora_mcp.py
+gemini mcp list
+```
+
+This is the local stdio setup for Gemini CLI, not a claim that the Gemini web or mobile app can launch a local process. See the [Gemini CLI MCP guide](https://geminicli.com/docs/tools/mcp-server/).
+
+## ChatGPT web and other cloud clients
+
+The local stdio server cannot be connected directly from the ChatGPT web or mobile app. A cloud client needs a supported remote HTTPS MCP endpoint and a client account that allows a custom connector. NEXORA does not currently publish that endpoint. A future hosted connection should require authentication and use only deliberately shared, sanitized summaries. Use the [offline viewer](../viewer/index.html) when reports must stay on your device. See the [official ChatGPT MCP connection guide](https://developers.openai.com/api/docs/guides/custom-mcp-server).
