@@ -49,6 +49,12 @@ def report_summary(report_json: str) -> dict:
 if __name__ == "__main__":
     from mcp.server.fastmcp import FastMCP
 
+    from mcp.types import ToolAnnotations
+
     server = FastMCP("NEXORA Evidence")
-    server.tool()(report_summary)
+    server.tool(annotations=ToolAnnotations(
+        title="Summarize a NEXORA report",
+        readOnlyHint=True, destructiveHint=False,
+        idempotentHint=True, openWorldHint=False,
+    ))(report_summary)
     server.run(transport="stdio")
