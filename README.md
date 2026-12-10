@@ -34,3 +34,9 @@ python3 compare_artifacts.py before.bin after.bin
 ```
 
 The JSON reports whether content fingerprints match and shows old/new values for any changes to byte size, fingerprint, or identified format. It does not execute or extract either input. A report with differences is a successful comparison; an unreadable input is an error.
+
+## Workbench and optional MCP
+
+- [Workbench guide](docs/WORKBENCH.md): run inventory, file diffs and two APK/ZIP comparison modes, including bounded member-content comparison.
+- [Offline HTML viewer](viewer/index.html): download the file and open it locally to review a NEXORA JSON report, with no upload.
+- [MCP setup](docs/MCP.md): optionally expose one constrained report-summary command to local stdio clients, including the documented Claude Code setup. No binary execution, filesystem browsing, or network access is exposed.
