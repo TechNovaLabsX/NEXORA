@@ -28,4 +28,8 @@ This is the local stdio setup for Gemini CLI, not a claim that the Gemini web or
 
 ## ChatGPT web and other cloud clients
 
-The local stdio server cannot be connected directly from the ChatGPT web or mobile app. A cloud client needs a supported remote HTTPS MCP endpoint and a client account that allows a custom connector. NEXORA does not currently publish that endpoint. A future hosted connection should require authentication and use only deliberately shared, sanitized summaries. Use the [offline viewer](../viewer/index.html) when reports must stay on your device. See the [official ChatGPT MCP connection guide](https://developers.openai.com/api/docs/guides/custom-mcp-server).
+ChatGPT web cannot launch this local stdio server directly. A supported account can connect either through an authenticated HTTPS MCP service or through [OpenAI Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels). The tunnel can forward to the existing stdio server without a public listener.
+
+For the tunnel route, an authorized Platform owner must create the private tunnel, associate the target ChatGPT workspace, and configure the tunnel client and its runtime credential on a trusted host. Keep the credential off GitHub and out of chat. Configure the stdio command and script as shown above, then add a custom MCP server on ChatGPT web using its Tunnel connection option, if available. Test only with a synthetic report first. An active host is still needed; the ChatGPT app by itself is not the host.
+
+NEXORA does not publish a public endpoint and no tunnel or account-specific ChatGPT connection has been provisioned or tested. Deliberately share only sanitized reports. Use the [offline viewer](../viewer/index.html) when reports must stay on your device. See the [official ChatGPT MCP connection guide](https://developers.openai.com/api/docs/guides/custom-mcp-server).
