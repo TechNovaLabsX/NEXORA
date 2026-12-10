@@ -39,6 +39,6 @@ The supported workflow is **Inspect → Compare → Review** for files you own o
 python3 apk_permissions.py old.apk new.apk
 ```
 
-This separate CLI compares declared Android permission names in the root compiled binary `AndroidManifest.xml`. It handles UTF-8 and UTF-16 string pools, rejects malformed or duplicate manifests, and reads at most 1 MiB from the manifest. It does not install or run either app, verify signatures, determine granted permissions, compare SDK conditions, or inspect app components. The current viewer and MCP bridge do not accept this separate report format.
+This separate CLI compares declared Android permission names in the root compiled binary `AndroidManifest.xml`. It handles UTF-8 and UTF-16 string pools, rejects malformed or duplicate manifests, and reads at most 1 MiB from the manifest. It does not install or run either app, verify signatures, determine granted permissions, compare SDK conditions, or inspect app components. Save the output as JSON to open it in the offline viewer; the optional MCP bridge does not accept this separate report format.
 
 See the [AOSP binary resource format definitions](https://android.googlesource.com/platform/frameworks/base/+/368cd19d031f5a0b219ea92531d11ccb0ee66c4d/libs/androidfw/include/androidfw/ResourceTypes.h) for the published format reference. Tests use synthetic APK containers and do not certify compatibility with all real APKs.
