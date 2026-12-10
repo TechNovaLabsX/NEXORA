@@ -1,0 +1,48 @@
+name: Optional MCP integration
+on:
+  push:
+    branches: [main]
+    paths: ['nexora_mcp.py','tests/test_mcp_summary.py','.github/workflows/mcp.yml']
+permissions:
+  contents: read
+jobs:
+  local-stdio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Create isolated Python environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/nexora-venv"
+          "$RUNNER_TEMP/nexora-venv/bin/python" -m pip install 'mcp>=1,<2'
+      - name: Connect, list one tool and call it with a synthetic report
+        run: |
+          "$RUNNER_TEMP/nexora-venv/bin/python" - <<'PY'
+          import asyncio, json, sys
+          from pathlib import Path
+          from mcp import ClientSession, StdioServerParameters
+          from mcp.client.stdio import stdio_client
+          from nexora_workbench import evidence_record
+
+          async def exercise():
+              params = StdioServerParameters(command=sys.executable,
+                                            args=[str(Path("nexora_mcp.py").resolve())])
+              async with stdio_client(params) as (reader, writer):
+                  async with ClientSession(reader, writer) as session:
+                      await session.initialize()
+                      tools = (await session.list_tools()).tools
+                      assert [t.name for t in tools] == ["report_summary"]
+                      report = evidence_record("inventory", {"name": "fixture.txt", "size_bytes": 0})
+                      result = await session.call_tool("report_summary",
+                                                       {"report_json": json.dumps(report)})
+                      assert not result.isError, result
+                      payload = json.loads(next(c.text for c in result.content if c.type == "text"))
+                      assert payload["status"] == "ok", payload
+                      assert payload["fingerprint"] == "matches_supplied_report", payload
+                      assert "fixture.txt" not in json.dumps(payload)
+                      print("PASS: MCP initialize, tool discovery and constrained summary round trip")
+
+          asyncio.run(asyncio.wait_for(exercise(), timeout=25))
+          PY
