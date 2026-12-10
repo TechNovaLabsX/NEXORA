@@ -23,20 +23,24 @@
 <section class="box"><h2>How to create the report</h2>
 <p>Run NEXORA locally, then open the resulting JSON file above.</p>
 <code>python3 nexora_workbench.py archive-content-diff old.apk new.apk &gt; report.json</code>
+<p>To review changes to declared permissions instead:</p>
+<code>python3 apk_permissions.py old.apk new.apk &gt; permissions.json</code>
 </section>
 </main>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const types = new Set(["inventory","compare","archive-diff","archive-content-diff"]);
+const types = new Set(["inventory","compare","archive-diff","archive-content-diff","manifest-permissions-diff"]);
 let active = 0;
 function strings(xs) { return Array.isArray(xs) ? xs.slice(0,50).filter(x=>typeof x==="string") : []; }
 function safeText(value) { return typeof value==="string" ? value.slice(0,512) : ""; }
 function reportModel(x) {
-  if (!x || x.schema_version!==1 || !types.has(x.operation) ||
-      !x.evidence || typeof x.evidence!=="object" || Array.isArray(x.evidence))
+  if (!x || x.schema_version!==1 || !types.has(x.operation))
     throw new Error("Not a supported NEXORA JSON report.");
-  const e=x.evidence, fileMode=x.operation==="inventory", pairMode=x.operation==="compare";
+  const permissionMode=x.operation==="manifest-permissions-diff";
+  const e=permissionMode?x:x.evidence;
+  if(!e || typeof e!=="object" || Array.isArray(e)) throw new Error("Report evidence was not provided.");
+  const fileMode=x.operation==="inventory", pairMode=x.operation==="compare";
   const counts=[], groups=[], details=[["Operation", x.operation]];
   if (safeText(x.method)) details.push(["Method",safeText(x.method)]);
   if (fileMode) {
@@ -45,8 +49,13 @@ function reportModel(x) {
     details.push(["Same fingerprint",e.same_content===true?"Yes":e.same_content===false?"No":"Not reported"]);
     groups.push(["Changed fields",e.changes ? Object.keys(e.changes).slice(0,50) : []]);
   } else {
-    for(const [label,value] of [["Added",e.added],["Removed",e.removed],["Changed",e.content_changed??e.metadata_changed]]){
-      if(!Array.isArray(value)) throw new Error("The archive report is missing a change list.");
+    const entries=permissionMode
+      ? [["Added permissions",e.added],["Removed permissions",e.removed]]
+      : [["Added",e.added],["Removed",e.removed],["Changed",e.content_changed??e.metadata_changed]];
+    if(permissionMode&&Number.isSafeInteger(e.unchanged_count)&&e.unchanged_count>=0)
+      counts.push(["Unchanged permissions",e.unchanged_count]);
+    for(const [label,value] of entries){
+      if(!Array.isArray(value)) throw new Error("The report is missing a change list.");
       counts.push([label,value.length]);
       groups.push([label,value.slice(0,50).map(v=>safeText(typeof v==="string"?v:v?.member)).filter(Boolean)]);
     }
