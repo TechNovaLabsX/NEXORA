@@ -32,3 +32,13 @@ There is no server or file upload. The viewer accepts a NEXORA JSON report (up t
 ## Scope for the framework
 
 The supported workflow is **Inspect → Compare → Review** for files you own or are allowed to examine. Release comparisons distinguish declared metadata from locally measured hashes. A source-free rebuild agent, binary execution, remote target probing, exploit development, and authentication or license bypass are outside this project's current scope. Success on the implemented offline checks does not imply feature parity with either reference project.
+
+## Declared permission changes
+
+```sh
+python3 apk_permissions.py old.apk new.apk
+```
+
+This separate CLI compares declared Android permission names in the root compiled binary `AndroidManifest.xml`. It handles UTF-8 and UTF-16 string pools, rejects malformed or duplicate manifests, and reads at most 1 MiB from the manifest. It does not install or run either app, verify signatures, determine granted permissions, compare SDK conditions, or inspect app components. The current viewer and MCP bridge do not accept this separate report format.
+
+See the [AOSP binary resource format definitions](https://android.googlesource.com/platform/frameworks/base/+/368cd19d031f5a0b219ea92531d11ccb0ee66c4d/libs/androidfw/include/androidfw/ResourceTypes.h) for the published format reference. Tests use synthetic APK containers and do not certify compatibility with all real APKs.
