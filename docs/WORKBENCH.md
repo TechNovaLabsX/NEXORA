@@ -16,3 +16,5 @@ python3 -m unittest discover -s tests -v
 ```
 
 The archive command supports ZIP container metadata, including APKs. It reports member names added/removed and differences in declared size or CRC32. It does not verify entry bodies, package permissions, signatures or runtime behavior. Matching metadata does not prove matching contents. Duplicate entries are rejected rather than silently overwritten; path-like entries are reported as text and are never extracted.
+
+Use `python3 nexora_workbench.py archive-content-diff old.apk new.apk` to additionally compare SHA-256 fingerprints of actual uncompressed member bytes. This streams entries in memory without writing them to disk or running them. It supports up to 32 MiB of expanded contents per archive and fails on unreadable, encrypted or invalid input rather than guessing. Compression-only changes do not count as member-content changes. This is not APK signature or permission verification.
